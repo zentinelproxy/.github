@@ -12,15 +12,89 @@
 <p align="center">
   <a href="https://zentinelproxy.io">Website</a> &middot;
   <a href="https://docs.zentinelproxy.io">Docs</a> &middot;
+  <a href="https://zentinelproxy.io/playground/">Playground</a> &middot;
   <a href="https://registry.zentinelproxy.io">Agent registry</a> &middot;
-  <a href="https://github.com/zentinelproxy/zentinel">GitHub</a>
+  <a href="https://zentinelproxy.io/manifesto/">Manifesto</a>
 </p>
 
-Zentinel is a reverse proxy written in Rust on [Pingora](https://github.com/zentinelproxy/pingora).
-The core does routing, TLS, load balancing and caching, and stays small.
-Security and middleware concerns run as **agents**: separate processes the
-proxy talks to over agent protocol v2, each with its own timeout and failure
-mode, so a crashing or slow agent is bounded instead of taking the proxy down.
+**Zentinel is a reverse proxy and API gateway written in Rust**, built on
+Cloudflare's [Pingora](https://github.com/zentinelproxy/pingora). It does what
+you run nginx, HAProxy or Envoy for (routing, TLS, load balancing, caching,
+health checks) and moves everything risky out of the proxy: WAF, auth, bot
+checks and custom logic run as **agents**, separate processes with their own
+timeouts and failure modes.
+
+```mermaid
+flowchart LR
+    C[Clients] --> Z
+    subgraph Z[Zentinel]
+        direction TB
+        P[Routing · TLS · Load balancing · Caching]
+    end
+    Z --> U[Your services]
+    Z <-. agent protocol v2 .-> A1[WAF]
+    Z <-. agent protocol v2 .-> A2[Auth]
+    Z <-. agent protocol v2 .-> A3[Your own agent]
+```
+
+**Why have a look**
+
+- **A plugin can't take the proxy down.** Agents talk to the proxy over a
+  versioned protocol (Unix socket or gRPC). A slow or crashing agent is cut off
+  by its timeout and handled by its `failure-mode` (`closed` refuses, `open`
+  passes); the dataplane keeps serving.
+- **Configuration you can check before it runs.** One KDL file, validated by
+  `zentinel test` and `zentinel lint`: wrong types, unknown keys and settings
+  that would be silently ignored are errors or warnings, not surprises in
+  production. A [converter](https://zentinelproxy.io/converter/) translates
+  nginx, HAProxy, Traefik, Caddy and Envoy configs.
+- **A WAF that runs the OWASP Core Rule Set without C.** The pure-Rust
+  [ModSecurity engine](https://github.com/zentinelproxy/zentinel-modsec) passes
+  96% of the CRS regression suite (4,979 of 5,184 cases); the libmodsecurity
+  agent is there when you need the reference engine.
+- **Ready for agent and model traffic.** Routes for MCP, A2A and LLM inference,
+  with token rate limits and budgets, next to ordinary HTTP and gRPC.
+- **The operational basics, explicit.** ACME certificates, configuration reload,
+  bounded resources, Prometheus metrics and OpenTelemetry tracing, a Kubernetes
+  Gateway API controller, and an SBOM and SLSA provenance with every release.
+
+The mascot is a **shisa**, the guardian that sits at the gate in Okinawa: calm
+for ordinary traffic, firm where a rule says so.
+
+## Start here
+
+**Run it.** Install, write a short config, and proxy your first service:
+
+```bash
+curl -fsSL https://get.zentinelproxy.io | sh
+zentinel test -c zentinel.kdl   # validate
+zentinel -c zentinel.kdl        # run
+```
+
+The [quick start](https://github.com/zentinelproxy/zentinel#quick-start) has
+the config, and the [docs](https://docs.zentinelproxy.io/getting-started/) take
+it from there.
+
+**Try it without installing.** The [playground](https://zentinelproxy.io/playground/)
+validates a configuration in your browser, and the
+[converter](https://zentinelproxy.io/converter/) turns an nginx, HAProxy,
+Traefik, Caddy or Envoy config into Zentinel's.
+
+**Extend it.** Add a WAF, authentication or any of the agents below with
+`zentinel bundle install <agent>`, or write your own in Rust, Go, Python,
+TypeScript, Kotlin, Elixir or Haskell with the [SDKs](#sdks).
+
+## What we believe
+
+From the [manifesto](https://zentinelproxy.io/manifesto/):
+
+- **Infrastructure should be calm.** Clear limits, predictable timeouts, failure modes you can explain to another human.
+- **Security must be explicit.** Every limit and decision is visible in configuration and observable in metrics and logs.
+- **The edge is a boundary, not a battleground.** Step in only when necessary, and proportionally.
+- **Complexity must be isolated.** The dataplane stays small; anything risky lives in agents, behind process boundaries.
+- **The web is a commons.** Read the code, fork it, run it independently. No hidden control planes.
+
+## The repositories
 
 ### Core
 
@@ -34,7 +108,12 @@ mode, so a crashing or slow agent is bounded instead of taking the proxy down.
 | [`pingora`](https://github.com/zentinelproxy/pingora) | Zentinel's Pingora fork, published as the `zentinel-pingora-*` crates |
 | [`zentinel-hub`](https://github.com/zentinelproxy/zentinel-hub) | Deprecated Go fleet manager, superseded by `zentinel-control-plane` |
 
-### Security agents
+### Agents
+
+Each agent has a page in the [agent registry](https://registry.zentinelproxy.io) and installs with `zentinel bundle install <name>`.
+
+<details>
+<summary><b>Security agents</b>: WAF, ModSecurity and CRS, auth, bots, IP reputation, API and protocol protection</summary>
 
 | Agent | What it does |
 |---|---|
@@ -57,7 +136,10 @@ mode, so a crashing or slow agent is bounded instead of taking the proxy down.
 | [`policy`](https://github.com/zentinelproxy/zentinel-agent-policy) | Policy evaluation with Rego (OPA) and Cedar |
 | [`audit-logger`](https://github.com/zentinelproxy/zentinel-agent-audit-logger) | Structured audit logging with PII redaction |
 
-### Extensibility and other agents
+</details>
+
+<details>
+<summary><b>Extensibility and other agents</b>: Lua, JavaScript, WebAssembly, transforms, testing and resilience</summary>
 
 | Agent | What it does |
 |---|---|
@@ -70,7 +152,7 @@ mode, so a crashing or slow agent is bounded instead of taking the proxy down.
 | [`mock-server`](https://github.com/zentinelproxy/zentinel-agent-mock-server) | Configurable stub responses for testing |
 | [`chaos`](https://github.com/zentinelproxy/zentinel-agent-chaos) | Controlled fault injection for resilience testing |
 
-Every agent has a page in the [agent registry](https://registry.zentinelproxy.io).
+</details>
 
 ### SDKs
 
@@ -98,6 +180,16 @@ Build your own agent against agent protocol v2 ([protocol docs](https://docs.zen
 | [`zentinel-bench`](https://github.com/zentinelproxy/zentinel-bench) | Benchmarks against Envoy, HAProxy and nginx ([results](https://zentinelproxy.io/benchmarks/)) |
 | [`wafworth`](https://github.com/zentinelproxy/wafworth) | WAF-agnostic test suite with confusion-matrix metrics and multi-WAF comparison |
 | [`.github`](https://github.com/zentinelproxy/.github) | This organization profile |
+
+## Contributors
+
+Zentinel is shaped by everyone who has sent a fix, a review or a release. Thank you.
+
+<p>
+<a href="https://github.com/raffaelschneider" title="raffaelschneider"><img src="https://github.com/raffaelschneider.png?size=96" width="48" height="48" alt="raffaelschneider"></a>&nbsp;<a href="https://github.com/dai-yamashita" title="dai-yamashita"><img src="https://github.com/dai-yamashita.png?size=96" width="48" height="48" alt="dai-yamashita"></a>&nbsp;<a href="https://github.com/phihos" title="phihos"><img src="https://github.com/phihos.png?size=96" width="48" height="48" alt="phihos"></a>&nbsp;<a href="https://github.com/Curious-r" title="Curious-r"><img src="https://github.com/Curious-r.png?size=96" width="48" height="48" alt="Curious-r"></a>&nbsp;<a href="https://github.com/PQCrypta" title="PQCrypta"><img src="https://github.com/PQCrypta.png?size=96" width="48" height="48" alt="PQCrypta"></a>&nbsp;<a href="https://github.com/xvchris" title="xvchris"><img src="https://github.com/xvchris.png?size=96" width="48" height="48" alt="xvchris"></a>&nbsp;<a href="https://github.com/timgoh0" title="timgoh0"><img src="https://github.com/timgoh0.png?size=96" width="48" height="48" alt="timgoh0"></a>&nbsp;<a href="https://github.com/Fizcko" title="Fizcko"><img src="https://github.com/Fizcko.png?size=96" width="48" height="48" alt="Fizcko"></a>&nbsp;<a href="https://github.com/trawor" title="trawor"><img src="https://github.com/trawor.png?size=96" width="48" height="48" alt="trawor"></a>&nbsp;<a href="https://github.com/ChrisJr404" title="ChrisJr404"><img src="https://github.com/ChrisJr404.png?size=96" width="48" height="48" alt="ChrisJr404"></a>&nbsp;<a href="https://github.com/DorianNiemiecSVRJS" title="DorianNiemiecSVRJS"><img src="https://github.com/DorianNiemiecSVRJS.png?size=96" width="48" height="48" alt="DorianNiemiecSVRJS"></a>&nbsp;<a href="https://github.com/TechnologyClassroom" title="TechnologyClassroom"><img src="https://github.com/TechnologyClassroom.png?size=96" width="48" height="48" alt="TechnologyClassroom"></a>
+</p>
+
+New here? The [open issues](https://github.com/zentinelproxy/zentinel/issues) are a good place to start, and the [contributing guide](https://zentinelproxy.io/contributing/) explains how changes are reviewed.
 
 ---
 
