@@ -1,8 +1,8 @@
 <p align="center">
   <a href="https://zentinelproxy.io">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/zentinelproxy/design/main/marks/lockup/zentinel-lockup-dark.svg">
-      <img alt="Zentinel" src="https://raw.githubusercontent.com/zentinelproxy/design/main/marks/lockup/zentinel-lockup-light.svg" height="52">
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/zentinelproxy/design/main/marks/readme/zentinel-dark.webp">
+      <img alt="Zentinel: Built to guard the free web." src="https://raw.githubusercontent.com/zentinelproxy/design/main/marks/readme/zentinel-light.webp">
     </picture>
   </a>
 </p>
@@ -16,6 +16,19 @@
   <a href="https://registry.zentinelproxy.io">Agent registry</a> &middot;
   <a href="https://zentinelproxy.io/manifesto/">Manifesto</a>
 </p>
+
+<table align="center">
+<tr>
+<td><a href="https://github.com/zentinelproxy/zentinel"><img src="assets/tile-proxy.webp" alt="The proxy: routing, TLS, load balancing and caching" width="260"></a></td>
+<td><a href="https://registry.zentinelproxy.io"><img src="assets/tile-agents.webp" alt="The agents: WAF, auth, bots and more" width="260"></a></td>
+<td><a href="https://github.com/zentinelproxy/zentinel-modsec"><img src="assets/tile-modsec.webp" alt="The rule engine: the OWASP Core Rule Set in pure Rust" width="260"></a></td>
+</tr>
+<tr>
+<td><a href="#sdks"><img src="assets/tile-sdks.webp" alt="The SDKs: write your own agent" width="260"></a></td>
+<td><a href="https://github.com/zentinelproxy/zentinel-control-plane"><img src="assets/tile-control-plane.webp" alt="The control plane for a fleet of proxies" width="260"></a></td>
+<td><a href="https://zentinelproxy.io/playground/"><img src="assets/tile-playground.webp" alt="The playground: test a configuration in the browser" width="260"></a></td>
+</tr>
+</table>
 
 **Zentinel is a reverse proxy and API gateway written in Rust**, built on
 Cloudflare's [Pingora](https://github.com/zentinelproxy/pingora). It does what
@@ -50,7 +63,7 @@ flowchart LR
   nginx, HAProxy, Traefik, Caddy and Envoy configs.
 - **A WAF that runs the OWASP Core Rule Set without C.** The pure-Rust
   [ModSecurity engine](https://github.com/zentinelproxy/zentinel-modsec) passes
-  96% of the CRS regression suite (4,979 of 5,184 cases); the libmodsecurity
+  97.7% of the CRS regression suite (5,063 of 5,184 cases); the libmodsecurity
   agent is there when you need the reference engine.
 - **Ready for agent and model traffic.** Routes for MCP, A2A and LLM inference,
   with token rate limits and budgets, next to ordinary HTTP and gRPC.
@@ -80,6 +93,10 @@ validates a configuration in your browser, and the
 [converter](https://zentinelproxy.io/converter/) turns an nginx, HAProxy,
 Traefik, Caddy or Envoy config into Zentinel's.
 
+<p align="center">
+  <a href="https://zentinelproxy.io/playground/"><img alt="The playground: a KDL configuration marked valid, next to a request builder." src="assets/playground.webp" width="720"></a>
+</p>
+
 **Extend it.** Add a WAF, authentication or any of the agents below with
 `zentinel bundle install <agent>`, or write your own in Rust, Go, Python,
 TypeScript, Kotlin, Elixir or Haskell with the [SDKs](#sdks).
@@ -107,6 +124,7 @@ From the [manifesto](https://zentinelproxy.io/manifesto/):
 | [`zentinel-helm`](https://github.com/zentinelproxy/zentinel-helm) | Helm chart for running Zentinel on Kubernetes |
 | [`pingora`](https://github.com/zentinelproxy/pingora) | Zentinel's Pingora fork, published as the `zentinel-pingora-*` crates |
 | [`zentinel-hub`](https://github.com/zentinelproxy/zentinel-hub) | Deprecated Go fleet manager, superseded by `zentinel-control-plane` |
+| [`zentinel-mcp-server`](https://github.com/zentinelproxy/zentinel-mcp-server) | Serves systems that do not speak MCP as MCP tools, behind a Zentinel MCP route |
 
 ### Agents
 
@@ -122,7 +140,7 @@ Each agent has a page in the [agent registry](https://registry.zentinelproxy.io)
 | [`zentinelsec`](https://github.com/zentinelproxy/zentinel-agent-zentinelsec) | ModSecurity-compatible WAF that loads the OWASP CRS, built on `zentinel-modsec` (no C dependencies) |
 | [`modsec`](https://github.com/zentinelproxy/zentinel-agent-modsec) | ModSecurity WAF through libmodsecurity bindings |
 | [`denylist`](https://github.com/zentinelproxy/zentinel-agent-denylist) | Blocks requests by IP, CIDR range and pattern |
-| [`ratelimit`](https://github.com/zentinelproxy/zentinel-agent-ratelimit) | Token bucket rate limiting |
+| [`ratelimit`](https://github.com/zentinelproxy/zentinel-agent-ratelimit) | Token bucket rate limiting; deprecated, use the rate limiting built into Zentinel |
 | [`bot-management`](https://github.com/zentinelproxy/zentinel-agent-bot-management) | Bot detection and management |
 | [`ip-reputation`](https://github.com/zentinelproxy/zentinel-agent-ip-reputation) | Checks client IPs against threat intelligence feeds and blocklists |
 | [`ai-gateway`](https://github.com/zentinelproxy/zentinel-agent-ai-gateway) | Pattern-based prompt injection, jailbreak and PII checks for LLM API traffic |
@@ -133,7 +151,7 @@ Each agent has a page in the [agent registry](https://registry.zentinelproxy.io)
 | [`mqtt-gateway`](https://github.com/zentinelproxy/zentinel-agent-mqtt-gateway) | Topic ACLs, client auth and payload inspection for MQTT over WebSocket |
 | [`content-scanner`](https://github.com/zentinelproxy/zentinel-agent-content-scanner) | Malware scanning of request bodies with ClamAV |
 | [`spiffe`](https://github.com/zentinelproxy/zentinel-agent-spiffe) | SPIFFE/SPIRE workload identity |
-| [`policy`](https://github.com/zentinelproxy/zentinel-agent-policy) | Policy evaluation with Rego (OPA) and Cedar |
+| [`policy`](https://github.com/zentinelproxy/zentinel-agent-policy) | Policy evaluation with Rego (OPA) and Cedar; experimental, not yet usable with Zentinel |
 | [`audit-logger`](https://github.com/zentinelproxy/zentinel-agent-audit-logger) | Structured audit logging with PII redaction |
 
 </details>
